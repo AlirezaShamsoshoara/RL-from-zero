@@ -61,9 +61,9 @@ c=(a_{\max}-a_{\min})/2,\quad b=(a_{\max}+a_{\min})/2
 $$
 
 $$
-\epsilon=\operatorname{clip}(\varepsilon,-c_n,c_n),\quad
+\epsilon=\mathrm{clip}(\varepsilon,-c_n,c_n),\quad
 \varepsilon\sim\mathcal N(0,\sigma_{\mathrm{target}}^2),\qquad
-\tilde a'=\operatorname{clip}(\mu_{\bar\phi}(s')+\epsilon,a_{\min},a_{\max})
+\tilde a'=\mathrm{clip}(\mu_{\bar\phi}(s')+\epsilon,a_{\min},a_{\max})
 $$
 
 Noise standard deviation and clipping are in physical action units. `noise_clip`

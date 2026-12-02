@@ -72,7 +72,7 @@ $$
 
 $$
 L_\pi=-\mathbb E_{(t,i):m_t^i=1}\left[\min\left(
-\rho_t^i\hat A_t^i,\operatorname{clip}(\rho_t^i,1-\epsilon,1+\epsilon)\hat A_t^i
+\rho_t^i\hat A_t^i,\mathrm{clip}(\rho_t^i,1-\epsilon,1+\epsilon)\hat A_t^i
 \right)\right]
 $$
 
@@ -85,7 +85,7 @@ $$
 
 When `clip_value_loss: true`, the implementation instead takes the maximum of
 squared unclipped error and error from
-$V_{\mathrm{old}}+\operatorname{clip}(V_\theta-V_{\mathrm{old}},-\epsilon,\epsilon)$.
+$V_{\mathrm{old}}+\mathrm{clip}(V_\theta-V_{\mathrm{old}},-\epsilon,\epsilon)$.
 Local critics substitute $o_t^i$ for $x_t$.
 
 Before computing the exponential ratio, a minibatch with nonfinite outputs or
@@ -100,7 +100,7 @@ The approximate KL diagnostic is half the mean squared log-probability change;
 ### Continuous actions
 
 $$
-u\sim\mathcal N(\mu_\theta(o),\operatorname{diag}(\sigma^2)),\qquad
+u\sim\mathcal N(\mu_\theta(o),\mathrm{diag}(\sigma^2)),\qquad
  a=b+c\odot\tanh(u)
 $$
 

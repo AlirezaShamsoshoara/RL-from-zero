@@ -74,7 +74,7 @@ Here $c=(a_{\max}-a_{\min})/2$ and $b=(a_{\max}+a_{\min})/2$.
 $$
 \log\pi_\theta(a\mid s)=\sum_j\left[
 \log\mathcal N(z_j;\mu_j,\sigma_j)-\log c_j
--2(\log2-z_j-\operatorname{softplus}(-2z_j))\right]
+-2(\log2-z_j-\mathrm{softplus}(-2z_j))\right]
 $$
 
 The stable expression is the exact log tanh Jacobian, avoiding an epsilon
@@ -103,12 +103,12 @@ The next action and target are computed without gradients. Native Pendulum's
 
 $$
 L_\pi=\mathbb E_{s\sim\mathcal D,a\sim\pi_\theta}
-[\operatorname{stopgrad}(\alpha)\log\pi_\theta(a\mid s)-\min_iQ_{\phi_i}(s,a)]
+[\mathrm{stopgrad}(\alpha)\log\pi_\theta(a\mid s)-\min_iQ_{\phi_i}(s,a)]
 $$
 
 $$
 L_\alpha=-\mathbb E\left[\log\alpha\,
-\operatorname{stopgrad}(\log\pi_\theta(a\mid s)+\mathcal H_{\mathrm{target}})\right],
+\mathrm{stopgrad}(\log\pi_\theta(a\mid s)+\mathcal H_{\mathrm{target}})\right],
 \qquad\mathcal H_{\mathrm{target}}=-d_a\eta
 $$
 
