@@ -1,7 +1,7 @@
 # RL-from-zero
 
 <p align="center">
-  <img src="assets/rl-from-zero-logo.svg" alt="RL-from-zero logo showing converging reinforcement learning pathways" width="640">
+  <img src="assets/rl-from-zero-banner.png" alt="RL From Zero: Reinforcement learning, built from scratch" width="100%">
 </p>
 
 [![Python Version](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)

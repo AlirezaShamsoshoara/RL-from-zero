@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/iql_logo.svg" width="420" alt="Implicit Q-Learning Logo" />
+  <img src="assets/iql-banner.png" alt="IQL: Implicit Q-Learning" width="100%" />
 </p>
 
 <p align="center">

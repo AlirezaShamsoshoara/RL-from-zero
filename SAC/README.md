@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/sac_logo.svg" alt="Soft Actor-Critic" width="520" /></p>
+<p align="center"><img src="assets/sac-banner.png" alt="SAC: Soft Actor-Critic" width="100%" /></p>
 
 # Soft Actor-Critic (SAC)
 

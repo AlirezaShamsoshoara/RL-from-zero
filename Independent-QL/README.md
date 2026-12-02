@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/independent-ql-logo.svg" width="420" alt="Independent Q-Learning Logo" />
+  <img src="assets/independent-ql-banner.png" alt="Independent Q-learning: Multi-agent, one Q-table per agent" width="100%" />
 </p>
 
 <p align="center">

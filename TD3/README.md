@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/td3_logo.svg" width="420" alt="Twin Delayed DDPG" /></p>
+<p align="center"><img src="assets/td3-banner.png" alt="TD3: Twin Delayed DDPG" width="100%" /></p>
 
 # Twin Delayed DDPG (TD3)
 

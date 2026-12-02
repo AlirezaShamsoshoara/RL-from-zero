@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/qlearning-logo.svg" width="420" alt="Tabular Q-learning" />
+  <img src="assets/qlearning-banner.png" alt="Q-learning: Tabular Q-learning" width="100%" />
 </p>
 
 <p align="center">

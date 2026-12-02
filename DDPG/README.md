@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/ddpg_logo.svg" width="420" alt="Deep Deterministic Policy Gradient Logo" />
+  <img src="assets/ddpg-banner.png" alt="DDPG: Deep Deterministic Policy Gradient" width="100%" />
 </p>
 
 <p align="center">

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/ppo-logo.svg" alt="PPO: Proximal Policy Optimization" width="520" />
+  <img src="assets/ppo-banner.png" alt="PPO: Proximal Policy Optimization" width="100%" />
 </p>
 
 <p align="center">
