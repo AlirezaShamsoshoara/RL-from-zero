@@ -76,14 +76,14 @@ $$
 
 $$
 L_\pi = -\mathbb E_t\left[\min\left(\rho_t\hat A_t,
-\operatorname{clip}(\rho_t,1-\epsilon,1+\epsilon)\hat A_t\right)\right]
+\mathrm{clip}(\rho_t,1-\epsilon,1+\epsilon)\hat A_t\right)\right]
 $$
 
 ### Clipped value loss and entropy
 
 $$
 V_t^{\mathrm{clip}} = V_{\mathrm{old}}(s_t) +
-\operatorname{clip}\left(V_\theta(s_t)-V_{\mathrm{old}}(s_t),-\epsilon,\epsilon\right)
+\mathrm{clip}\left(V_\theta(s_t)-V_{\mathrm{old}}(s_t),-\epsilon,\epsilon\right)
 $$
 
 $$

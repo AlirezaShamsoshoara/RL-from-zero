@@ -82,16 +82,16 @@ well-calibrated baseline or guaranteed convergence.
 ### Actor, critic, and entropy
 
 $$
-\pi_{\theta'_k}(a\mid s)=\operatorname{softmax}(W_\pi h_{\theta'_k}(s)+b_\pi)_a,
+\pi_{\theta'_k}(a\mid s)=\mathrm{softmax}(W_\pi h_{\theta'_k}(s)+b_\pi)_a,
 \qquad V_{\theta'_k}(s)=W_Vh_{\theta'_k}(s)+b_V
 $$
 
 $$
-L_\pi=-\mathbb E[\log\pi_{\theta'_k}(a_t\mid s_t)\operatorname{stopgrad}(A_t)]
+L_\pi=-\mathbb E[\log\pi_{\theta'_k}(a_t\mid s_t)\mathrm{stopgrad}(A_t)]
 $$
 
 $$
-L_V=\mathbb E[(V_{\theta'_k}(s_t)-\operatorname{stopgrad}(R_t))^2]
+L_V=\mathbb E[(V_{\theta'_k}(s_t)-\mathrm{stopgrad}(R_t))^2]
 $$
 
 $$
