@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/nash-ql-logo.svg" width="560" alt="Nash Q-Learning Logo" />
+  <img src="assets/nash-ql-banner.png" alt="Nash Q-learning: Multi-agent learning with game theory" width="100%" />
 </p>
 
 <table align="center">

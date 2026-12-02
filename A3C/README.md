@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/a3c_logo.svg" alt="Asynchronous Advantage Actor-Critic" width="520" />
+  <img src="assets/a3c-banner.png" alt="A3C: Asynchronous Advantage Actor-Critic" width="100%" />
 </p>
 <p align="center">
   <img src="assets/a3c_lunarlander.gif" alt="Three selected complete native LunarLander landings" width="520" />

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/dqn_logo.svg" width="420" alt="Deep Q-Network" />
+  <img src="assets/dqn-banner.png" alt="DQN: Deep Q-Network, with a Double DQN option" width="100%" />
 </p>
 
 <p align="center">

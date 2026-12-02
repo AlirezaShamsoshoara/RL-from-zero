@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/trpo_logo.svg" alt="TRPO - Trust Region Policy Optimization" width="520" />
+  <img src="assets/trpo-banner.png" alt="TRPO: Trust Region Policy Optimization" width="100%" />
 </p>
 
 <p align="center">

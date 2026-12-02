@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/maddpg_logo.svg" width="520" alt="Multi-Agent Deep Deterministic Policy Gradient Logo" />
+  <img src="assets/maddpg-banner.png" alt="MADDPG: Multi-Agent DDPG" width="100%" />
 </p>
 
 <p align="center">

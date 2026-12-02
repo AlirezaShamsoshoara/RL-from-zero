@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/mappo-logo.svg" alt="Multi-Agent Proximal Policy Optimization" width="600" />
+  <img src="assets/mappo-banner.png" alt="MAPPO: Multi-Agent PPO" width="100%" />
 </p>
 <p align="center">
   <img src="assets/mappo_full_delivery.gif" alt="One complete native package-delivery episode, not an aggregate success claim" width="520" />
