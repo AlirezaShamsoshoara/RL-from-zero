@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <em>TRPO swinging up <code>Acrobot-v1</code> (discrete policy, stochastic eval: -104 mean return, 47% of episodes reach the goal).</em>
+  <em>TRPO swinging up <code>Acrobot-v1</code>: the three fastest of eight sampled episodes from <code>best.pt</code>. Over 100 held-out sampled episodes it averages -109.3, and every episode reaches the goal.</em>
 </p>
 
 # Trust Region Policy Optimization (TRPO)
@@ -19,6 +19,7 @@ TRPO is an on-policy actor-critic method that improves the policy by the largest
 - Trust-region update solved with conjugate gradient + Fisher-vector products and a backtracking line search.
 - One policy interface, two heads: tanh-Gaussian for continuous actions, categorical for discrete actions.
 - GAE advantages, a separate value network, KL / entropy / line-search diagnostics, and WandB logging.
+- Episode boundaries handled as in PPO: same-step autoreset (no reset-only steps in the batch), time limits bootstrapped from the pre-reset final observation, and GAE masks aligned with the transition that ended.
 - Vectorized Gym environments, tqdm progress, checkpoint helpers, and deterministic-or-sampled evaluation.
 
 ## What is TRPO?
@@ -39,13 +40,15 @@ $$
 \mathbb{E}_{s \sim \pi_{\text{old}}}\big[ D_{\mathrm{KL}}(\pi_{\text{old}} \,\|\, \pi_\theta) \big] \le \delta .
 $$
 
-**Advantages (GAE).** Advantages use Generalized Advantage Estimation with the value baseline $V_\phi$:
+**Advantages (GAE).** Let $d_t$ mark that transition $t$ ended its episode (a termination or a time limit) and $z_t$ mark a true termination only. The next state $s'_t$ is the pre-reset final observation when a time limit ends the episode. Advantages use Generalized Advantage Estimation with the value baseline $V_\phi$:
 
 $$
-\delta_t = r_t + \gamma\,(1 - d_t)\, V_\phi(s_{t+1}) - V_\phi(s_t),
+\delta_t = r_t + \gamma\,(1 - z_t)\, V_\phi(s'_t) - V_\phi(s_t),
 \qquad
-\hat A_t = \sum_{l \ge 0} (\gamma \lambda)^l\, \delta_{t+l} .
+\hat A_t = \delta_t + \gamma \lambda\,(1 - d_t)\, \hat A_{t+1} .
 $$
+
+A time limit keeps its bootstrap value, but neither a time limit nor a termination lets advantages flow in from the next episode. At the end of a rollout, the last transition bootstraps from the value of its next state.
 
 **Linear-quadratic approximation.** Let $g = \nabla_\theta L(\theta)$ be the surrogate gradient and $F$ the Fisher information matrix (the Hessian of the mean KL at $\theta_{\text{old}}$). TRPO solves for the natural-gradient direction
 
@@ -63,17 +66,17 @@ $$
 
 and a backtracking line search shrinks $\alpha \in \{1, c, c^2, \dots\}$ until the measured KL is $\le \delta$ **and** the surrogate actually improves; otherwise the update is rejected.
 
-**Value update.** The critic minimizes the mean-squared error to the GAE returns $\hat R_t = \hat A_t + V_\phi(s_t)$:
+**Value update.** The critic minimizes half the mean squared error to the GAE returns $\hat R_t = \hat A_t + V_\phi(s_t)$:
 
 $$
-L_V(\phi) = \mathbb{E}_t\big[ (V_\phi(s_t) - \hat R_t)^2 \big] .
+L_V(\phi) = \frac{1}{2}\,\mathbb{E}_t\big[ (V_\phi(s_t) - \hat R_t)^2 \big] .
 $$
 
 **KL per action type.** The constraint uses the closed-form KL of the policy distribution: a **diagonal-Gaussian** KL for continuous actions, and a **categorical** KL $\sum_i p^{\text{old}}_i (\log p^{\text{old}}_i - \log p^{\text{new}}_i)$ for discrete actions.
 
 ### Algorithm summary
-1. Roll out the current policy for a batch of steps; record actions, log-probs, rewards, values.
-2. Compute GAE advantages $\hat A_t$ and returns $\hat R_t$.
+1. Roll out the current policy for a batch of steps; record actions, log-probs, rewards, values, episode-end flags and true terminations.
+2. Evaluate next-state values (final observations for time limits), then compute GAE advantages $\hat A_t$ and returns $\hat R_t$.
 3. Compute the surrogate gradient $g$; solve $F x = g$ by conjugate gradient.
 4. Take the trust-region step with a backtracking line search on KL + improvement.
 5. Fit the value network to $\hat R_t$ for a few gradient steps. Repeat.
@@ -85,6 +88,8 @@ $$
 | $V_\phi$ | value baseline | `ValueNetwork`; `agent.value_fn` |
 | $L(\theta)$ | surrogate objective | `surrogate()` in `TRPOAgent.update` |
 | $\hat A_t$, $\hat R_t$ | GAE advantage / return | `TRPOAgent.compute_gae` |
+| $d_t$, $z_t$ | episode end / true termination | `dones_buf`, `terminations_buf` in `main.py` |
+| $V_\phi(s'_t)$ | next-state bootstrap value | `next_values_buf`, `_bootstrap_observations` in `main.py` |
 | $F x = g$ | natural gradient solve | `_conjugate_gradient`, `fisher_vector_product` |
 | $\delta$ | KL trust-region bound | `max_kl` |
 | line search | KL + improvement backtrack | `TRPOAgent._line_search` (`line_search_coef`, `line_search_steps`) |
@@ -124,7 +129,7 @@ python -m pytest tests/trpo/
 # or with uv
 uv run python -m pytest tests/trpo/
 ```
-The tests use stubbed environments and cover both the Gaussian and categorical paths (action bounds/dtypes, a trust-region update that respects `max_kl`, GAE, and the train/demo loops).
+The tests use stubbed environments and cover both the Gaussian and categorical paths (action bounds/dtypes, a trust-region update that respects `max_kl`, GAE at episode boundaries (termination versus time limit), same-step autoreset, time-limit bootstrapping from final observations, and the train/demo loops).
 
 ## Configuration
 YAML files in `TRPO/configs/` expose the experiment knobs:
@@ -134,25 +139,34 @@ YAML files in `TRPO/configs/` expose the experiment knobs:
 - **Logging / Inference**: checkpoint cadence, log paths, WandB metadata, eval episode count, and `eval_deterministic`.
 
 ## Training results & analysis
-Both runs trained offline (seed 0). The headline is a clean demonstration of where TRPO shines and where it struggles, plus a discrete-policy gotcha.
+Both runs trained offline with seed 0 and the configs in `TRPO/configs/`, then were evaluated on 100 held-out episodes (seeds 380000 to 380099). `best.pt` is the checkpoint with the best average over the last 10 training episodes; no checkpoint was chosen on the evaluation seeds.
 
-| Run | Action space | Steps | Best avg return (train) | Eval (30 ep) | Solved |
-| --- | --- | --- | --- | --- | --- |
-| Acrobot-v1 | discrete | 400k | -88.7 | **-104 (stochastic)** | 47% (bar -100) |
-| BipedalWalker-v3 | continuous | 2M | -66.0 | **-33 (deterministic)** | 0% (bar 300) |
+| Run | Action space | Steps | Best training average (10 episodes) | Evaluation of `best.pt` (100 episodes) |
+| --- | --- | --- | --- | --- |
+| Acrobot-v1 | discrete | 393,216 (48 updates) | -96.1 | **-109.3 +/- 38.8 sampled**; reaches the goal in 100 of 100 |
+| BipedalWalker-v3 | continuous | 1,998,848 (122 updates) | -48.2 | **-34.9 +/- 1.8 deterministic**; no falls, never finishes the course |
 
-**Acrobot (discrete) is the better result.** It learns a clear swing-up, climbing from -500 to near the solved line (-100) within ~250k steps, and visibly reaches the goal about half the time.
+**Acrobot (discrete) is the better result.** The training average climbs from -500 to -110 by step 155,648 and ends at -98.3. Every accepted update kept the KL to the old policy between 0.0032 and 0.0069, inside `max_kl = 0.01`, and the line search accepted the full step in all 48 updates. Gymnasium counts Acrobot as solved at an average of -100; `best.pt` comes close with sampled actions but does not reach it.
 
-**A discrete-policy gotcha worth knowing:** Acrobot's **greedy (argmax) policy is pathological** (-459 mean, 10% solved) while **sampling** from the same policy is good (-104 mean, 47% solved). Argmax can lock the acrobot into a non-swinging cycle; the categorical policy needs its stochasticity. The repo handles this with an `eval_deterministic` config flag (set `false` for Acrobot) and a `--stochastic` flag on the GIF tool.
+**Sampled versus greedy actions.** Every saved checkpoint, on the same 100 held-out episodes:
 
-**BipedalWalker (continuous) is the harder case.** Vanilla TRPO at 2M steps learns a stable, non-falling posture (deterministic eval -33 +/- 6, very low variance) but does not reach a forward-walking gait (solved is 300). This matches the literature: TRPO is robust but sample-hungry on locomotion, where PPO and SAC do better. Its demo is included below for contrast.
+| Checkpoint (step) | Sampled: mean +/- sd | Sampled: goal reached | Greedy: mean +/- sd | Greedy: goal reached |
+| --- | --- | --- | --- | --- |
+| 81,920 | -155.9 +/- 34.7 | 100 | -87.4 +/- 23.1 | 100 |
+| 163,840 | -111.7 +/- 18.5 | 100 | -85.4 +/- 16.1 | 100 |
+| 245,760 (`best.pt`) | -109.3 +/- 38.8 | 100 | -127.6 +/- 120.8 | 91 |
+| 327,680 | -106.0 +/- 27.7 | 100 | -500.0 +/- 0.0 | 0 |
+
+Sampling improves steadily from checkpoint to checkpoint. Greedy (argmax) play does not: it beats sampling early, then at 327,680 steps it never reaches the goal within the 500-step limit. The trust region bounds how much the action *probabilities* change in each update, not which action is the most likely, so the argmax can flip wherever two actions are close. The Acrobot config therefore evaluates by sampling (`eval_deterministic: false`), and the GIF tool takes `--stochastic`.
+
+**BipedalWalker (continuous) is the harder case.** Vanilla TRPO at 2M steps learns a stable stance that does not fall (deterministic evaluation -34.9 +/- 1.8, every episode ends at the 1,600-step limit) but not a forward-walking gait; the task counts as solved at 300. This matches the literature: TRPO is robust but sample-hungry on locomotion, where PPO and SAC do better. Here the line search shrank the step in 23 of the 122 updates. Its demo is included below for contrast.
 
 <p align="center">
   <img src="assets/trpo_bipedalwalker.gif" width="380" alt="TRPO BipedalWalker-v3 demo" />
 </p>
 
 <p align="center">
-  <em>BipedalWalker-v3 (continuous): a stable stance that avoids falling, but not yet a walking gait.</em>
+  <em>BipedalWalker-v3 (continuous): the highest-return of eight deterministic episodes from <code>best.pt</code>. A stable stance that avoids falling, but not yet a walking gait.</em>
 </p>
 
 ### Training charts
@@ -162,19 +176,19 @@ Charts below are from the Acrobot showcase run.
   <img src="assets/chart_01.png" alt="TRPO Acrobot episode return" width="720">
 </p>
 
-*Episode return climbs from -500 to the solved line (-100). Steady progress is the trust region doing its job.*
+*The 10-episode training average climbs from -500 to about -100 and stays there.*
 
 <p align="center">
   <img src="assets/chart_02.png" alt="TRPO policy and value loss" width="720">
 </p>
 
-*Policy surrogate loss and value loss (MSE). The value baseline error falls as returns become predictable.*
+*Policy surrogate loss and value loss (half the mean squared error). The policy loss is measured before each step, where the probability ratio is 1 and the normalized advantages average 0, so it stays near zero by construction. The value loss falls from 128 to 60 as returns become more predictable.*
 
 <p align="center">
   <img src="assets/chart_03.png" alt="TRPO KL and entropy diagnostics" width="720">
 </p>
 
-*Trust-region diagnostics: per-update KL stays under the `max_kl=0.01` bound (the line search enforces it), while policy entropy decays as the policy sharpens.*
+*Trust-region diagnostics: the KL of every accepted update stays between 0.0032 and 0.0069, under `max_kl = 0.01`, while policy entropy falls from 1.09 to 0.44 as the policy sharpens.*
 
 For the continuous run, the BipedalWalker return curve is below for reference.
 
