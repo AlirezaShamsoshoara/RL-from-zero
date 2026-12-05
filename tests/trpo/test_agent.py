@@ -152,6 +152,73 @@ class TestComputeGAE(unittest.TestCase):
         adv, ret = TRPOAgent.compute_gae(rewards, dones, values, next_value, 0.99, 0.95)
         self.assertAlmostEqual(float(adv[0, 0]), 1.0, places=5)
 
+    def test_gae_terminal_returns_reward(self) -> None:
+        rewards = np.array([[1.0, 0.5], [0.0, 2.0], [-1.0, 0.0]], dtype=np.float32)
+        dones = np.ones_like(rewards)
+        values = np.array([[0.2, 0.4], [0.1, 1.0], [-0.5, 0.1]], dtype=np.float32)
+        advantages, returns = TRPOAgent.compute_gae(
+            rewards, dones, values, np.array([9.0, 8.0]), 0.99, 0.95
+        )
+        np.testing.assert_allclose(advantages, rewards - values, atol=1e-6)
+        np.testing.assert_allclose(returns, rewards, atol=1e-6)
+
+    def test_gae_uses_current_transition_done_not_next_done(self) -> None:
+        rewards = np.array([[1.0], [2.0], [3.0]], dtype=np.float32)
+        dones = np.array([[0.0], [1.0], [0.0]], dtype=np.float32)
+        values = np.array([[0.5], [1.0], [2.0]], dtype=np.float32)
+        originals = [item.copy() for item in (rewards, dones, values)]
+        advantages, returns = TRPOAgent.compute_gae(
+            rewards, dones, values, np.array([4.0]), 0.5, 1.0
+        )
+        # The terminal transition at t=1 cannot include the next episode's t=2.
+        np.testing.assert_allclose(advantages, [[1.5], [1.0], [3.0]], atol=1e-6)
+        np.testing.assert_allclose(returns, [[2.0], [2.0], [5.0]], atol=1e-6)
+        for original, actual in zip(originals, (rewards, dones, values)):
+            np.testing.assert_array_equal(original, actual)
+
+    def test_gae_timeout_bootstraps_but_stops_recurrence(self) -> None:
+        rewards = np.array([[1.0], [100.0]], dtype=np.float32)
+        dones = np.array([[1.0], [0.0]], dtype=np.float32)
+        values = np.array([[2.0], [3.0]], dtype=np.float32)
+        advantages, returns = TRPOAgent.compute_gae(
+            rewards,
+            dones,
+            values,
+            np.array([999.0]),
+            0.5,
+            1.0,
+            next_values=np.array([[10.0], [5.0]], dtype=np.float32),
+            terminations=np.zeros_like(dones),
+        )
+        # The timeout uses the final observation's value 10, not the reset state's 3.
+        np.testing.assert_allclose(advantages, [[4.0], [99.5]], atol=1e-6)
+        np.testing.assert_allclose(returns, [[6.0], [102.5]], atol=1e-6)
+
+    def test_gae_final_step_handles_terminal_and_timeout_envs(self) -> None:
+        rewards = np.array([[1.0, 2.0]], dtype=np.float32)
+        values = np.array([[0.25, 0.5]], dtype=np.float32)
+        advantages, returns = TRPOAgent.compute_gae(
+            rewards,
+            np.ones_like(rewards),
+            values,
+            np.array([999.0, 999.0]),
+            0.5,
+            0.8,
+            next_values=np.array([[100.0, 8.0]], dtype=np.float32),
+            terminations=np.array([[1.0, 0.0]], dtype=np.float32),
+        )
+        np.testing.assert_allclose(advantages, [[0.75, 5.5]], atol=1e-6)
+        np.testing.assert_allclose(returns, [[1.0, 6.0]], atol=1e-6)
+
+    def test_gae_nonterminal_rollout_bootstraps_multiple_envs(self) -> None:
+        rewards = np.array([[1.0, 2.0], [3.0, 4.0]], dtype=np.float32)
+        values = np.array([[0.5, 1.0], [1.5, 2.0]], dtype=np.float32)
+        advantages, returns = TRPOAgent.compute_gae(
+            rewards, np.zeros_like(rewards), values, np.array([2.5, 3.0]), 0.5, 0.8
+        )
+        np.testing.assert_allclose(advantages, [[2.35, 3.4], [2.75, 3.5]], atol=1e-6)
+        np.testing.assert_allclose(returns, [[2.85, 4.4], [4.25, 5.5]], atol=1e-6)
+
 
 if __name__ == "__main__":
     unittest.main()

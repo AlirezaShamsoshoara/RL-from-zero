@@ -34,9 +34,19 @@ def make_vec_env(
 
         return _thunk
 
+    # Modern Gymnasium otherwise inserts a reset-only vector step after each episode.
+    # SAME_STEP returns the final observation in info and keeps every step a transition.
+    kwargs = {}
+    if hasattr(gym.vector, "AutoresetMode"):
+        kwargs["autoreset_mode"] = gym.vector.AutoresetMode.SAME_STEP
+    elif int(gym.__version__.split(".")[0]) >= 1:
+        raise RuntimeError(
+            "TRPO requires Gymnasium 1.1+ for explicit same-step autoreset, "
+            "or the legacy 0.29 API; Gymnasium 1.0 is not supported."
+        )
     if num_envs == 1:
-        return gym.vector.SyncVectorEnv([make_env(0)])
-    return gym.vector.AsyncVectorEnv([make_env(i) for i in range(num_envs)])
+        return gym.vector.SyncVectorEnv([make_env(0)], **kwargs)
+    return gym.vector.AsyncVectorEnv([make_env(i) for i in range(num_envs)], **kwargs)
 
 
 def save_checkpoint(path: str, agent: "TRPOAgent", step: int, best_return: float):

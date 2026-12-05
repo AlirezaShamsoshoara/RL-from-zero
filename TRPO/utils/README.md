@@ -38,7 +38,7 @@ CONFIG=TRPO/configs/acrobot.yaml \
 | `--keep-top` | `3` | How many top episodes to include. |
 | `--fps` | `30` | Frames per second. |
 | `--stride` | `2` | Keep every Nth frame to shrink the file. |
-| `--seed` | `3000` | Base seed; episode i uses `seed + i`. |
+| `--seed` | `3000` | Base seed; episode i uses `seed + i`, and sampled actions are seeded too. |
 
 ## Charts generator
 

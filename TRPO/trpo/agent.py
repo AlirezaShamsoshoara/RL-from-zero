@@ -295,19 +295,32 @@ class TRPOAgent:
         next_value: np.ndarray,
         gamma: float,
         gae_lambda: float,
+        *,
+        next_values: Optional[np.ndarray] = None,
+        terminations: Optional[np.ndarray] = None,
     ) -> Tuple[np.ndarray, np.ndarray]:
+        """GAE with transition-aligned masks and optional time-limit bootstrapping.
+
+        dones[t] is 1 when transition t ended its episode (termination or truncation)
+        and stops the recurrence there. terminations[t] stops value bootstrapping only
+        for true terminal states. next_values[t] is the value of the state after
+        transition t, from the pre-reset final observation when a time limit ended the
+        episode. The six-argument form treats every done as terminal.
+        """
         T, N = rewards.shape
-        advantages = np.zeros_like(rewards)
+        if next_values is None:
+            next_values = np.concatenate(
+                (values[1:], np.asarray(next_value).reshape(1, N)), axis=0
+            )
+        if terminations is None:
+            terminations = dones
+        advantages = np.zeros((T, N), dtype=np.float32)
         lastgaelam = np.zeros(N, dtype=np.float32)
         for t in reversed(range(T)):
-            if t == T - 1:
-                next_non_terminal = 1.0 - dones[t]
-                next_values = next_value
-            else:
-                next_non_terminal = 1.0 - dones[t + 1]
-                next_values = values[t + 1]
-            delta = rewards[t] + gamma * next_values * next_non_terminal - values[t]
-            lastgaelam = delta + gamma * gae_lambda * next_non_terminal * lastgaelam
+            bootstrap_mask = 1.0 - terminations[t]
+            continuation_mask = 1.0 - dones[t]
+            delta = rewards[t] + gamma * next_values[t] * bootstrap_mask - values[t]
+            lastgaelam = delta + gamma * gae_lambda * continuation_mask * lastgaelam
             advantages[t] = lastgaelam
         returns = advantages + values
         return advantages, returns
