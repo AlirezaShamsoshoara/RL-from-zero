@@ -64,6 +64,8 @@ def build_agent(cfg: Config, env: gym.Env) -> TRPOAgent:
 
 def main() -> None:
     args = parse_args()
+    # Seeds the sampled actions too, so a --stochastic GIF is reproducible.
+    torch.manual_seed(args.seed)
     cfg = Config.from_yaml(args.config)
 
     env = gym.make(cfg.env_id, render_mode="rgb_array", **cfg.env_kwargs)
